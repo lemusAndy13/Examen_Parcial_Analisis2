@@ -1,0 +1,22 @@
+// src/presentacion/api_menu.js
+/**
+ * Capa de PRESENTACIÓN (HTTP) para el recurso "Menú".
+ * Aquí definimos endpoints (rutas) y delegamos la lógica a la capa de NEGOCIO.
+ * Importante: esta capa NO conoce cómo se guardan los datos (BD, archivos, etc.).
+ */
+const { Router } = require('express'); // Router: mini-app de Express para agrupar rutas
+const servicioMenu = require('../negocio/servicio_menu'); // Caso de uso / reglas para trabajar con el menú
+// Creamos un router independiente para las rutas de "menú"
+const router = Router();
+/**
+ * GET /menu
+ * Objetivo: devolver la lista de ítems disponibles en el menú.
+**/
+router.get('/menu', (req, res) => {
+ // Delegamos la obtención al servicio de negocio (NO accedemos a datos desde aquí)
+ const items = servicioMenu.listar();
+ // Respondemos en formato JSON (contenido estándar para APIs)
+ res.json(items);
+});
+// Exportamos el router para montarlo en app.js con app.use(...)
+module.exports = router;

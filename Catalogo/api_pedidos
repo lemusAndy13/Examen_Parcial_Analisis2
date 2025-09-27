@@ -1,0 +1,56 @@
+// src/presentacion/api_pedidos.js
+/**
+ * Endpoints HTTP para el recurso "Pedidos".
+ * Capa: Presentación. Expone rutas y delega la lógica a la capa de negocio.
+ * No contiene reglas de negocio ni acceso a datos.
+ */
+const { Router } = require('express');
+const servicioPedidos = require('../negocio/servicio_pedidos');
+const router = Router();
+/**
+ * POST /pedidos
+ * - Crea un pedido a partir de un arreglo de items [{ id, qty }].
+ * - Validación sintáctica mínima del body (forma y no vacíos).
+ * - Semántica y cálculo de totales delegados al servicio de negocio.
+ * Respuestas:
+ * - 201 Created: { pedidoId }
+ * - 400 Bad Request: { error } (body inválido o regla de negocio fallida)
+ */
+router.post('/pedidos', (req, res) => {
+ const { items } = req.body;
+ // Validación de forma (presentación): existe y es un arreglo no vacío
+ if (!Array.isArray(items) || items.length === 0) {
+ return res.status(400).json({
+ error: 'El cuerpo debe incluir items: [{id, qty}]'
+ });
+ }
+ try {
+ // Caso de uso: validaciones semánticas y persistencia en la capa de negocio
+ const pedidoId = servicioPedidos.crear({ items });
+ // Convención REST: 201 Created con identificador del recurso creado
+ return res.status(201).json({ pedidoId });
+ } catch (err) {
+ // Errores de dominio/validación lógica ³ 400 Bad Request
+ return res.status(400).json({ error: err.message });
+ }
+});
+/**
+ * GET /pedidos/:id
+ * - Recupera la representación del pedido por su identificador.
+ * Respuestas:
+ * - 200 OK: objeto Pedido
+ * - 404 Not Found: si el id no existe
+ */
+router.get('/pedidos/:id', (req, res) => {
+ // Extracción del parámetro de ruta
+ const { id } = req.params;
+ // Consulta de lectura delegada al servicio de negocio
+ const pedido = servicioPedidos.obtenerPorId(id);
+ // Manejo explícito de ausencia de recurso
+ if (!pedido) {
+ return res.status(404).json({ error: 'Pedido no encontrado' });
+ }
+ // Entrega de representación estándar JSON
+ return res.json(pedido);
+});
+module.exports = router;

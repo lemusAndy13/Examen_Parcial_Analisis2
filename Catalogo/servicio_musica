@@ -1,0 +1,36 @@
+// src/negocio/servicio_pedidos.js
+// Capa de Negocio: reglas para Pedidos (valida, calcula, delega persistencia).
+const repoPedidos = require('../datos/repo_pedidos');
+const repoMenu = require('../datos/repo_menu');
+// Crear pedido a partir de { items: [{ id, qty }] }
+function crear({ items }) {
+ const detalles = items.map(({ id, qty }) => {
+ const item = repoMenu.obtenerPorId(id); // verificar existencia en menú
+ if (!item) throw new Error(`Item no existe: ${id}`);
+ const cantidad = parseInt(qty, 10); // qty entero positivo
+ if (!Number.isInteger(cantidad) || cantidad <= 0) {
+ throw new Error(`Cantidad inválida para item ${id}`);
+ }
+ return {
+ itemId: id,
+ nombre: item.nombre,
+ precio: item.precio,
+ qty: cantidad,
+ subtotal: item.precio * cantidad, // precio * cantidad
+ };
+ });
+ const total = detalles.reduce((sum, d) => sum + d.subtotal, 0); // suma subtotales
+ // Persistencia delegada a capa de datos
+ const pedido = repoPedidos.crear({
+ detalles,
+ total,
+ estado: 'CREADO',
+ creadoEn: new Date().toISOString(),
+ });
+ return pedido.id; // devolver identificador
+}
+// Obtener pedido por id (solo lectura)
+function obtenerPorId(id) {
+ return repoPedidos.obtenerPorId(id);
+}
+module.exports = { crear, obtenerPorId };
